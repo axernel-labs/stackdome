@@ -20,8 +20,15 @@ func addWorkloadTypeColumns() *gormigrate.Migration {
 			if err := tx.Exec("ALTER TABLE stack_resources ADD COLUMN replicas integer").Error; err != nil {
 				return fmt.Errorf("add replicas column: %w", err)
 			}
-			if err := tx.Exec("ALTER TABLE stack_resources DROP COLUMN IF EXISTS state_ful").Error; err != nil {
-				return fmt.Errorf("drop state_ful column: %w", err)
+
+			// The new column defaults to Service. Only legacy stateful rows need a backfill.
+			if tx.Migrator().HasColumn("stack_resources", "state_ful") {
+				if err := tx.Exec("UPDATE stack_resources SET workload_type = 'StatefulService' WHERE state_ful = TRUE").Error; err != nil {
+					return fmt.Errorf("preserve stateful workloads: %w", err)
+				}
+				if err := tx.Exec("ALTER TABLE stack_resources DROP COLUMN state_ful").Error; err != nil {
+					return fmt.Errorf("drop state_ful column: %w", err)
+				}
 			}
 			return nil
 		},
