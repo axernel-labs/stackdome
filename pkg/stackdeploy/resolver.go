@@ -39,12 +39,17 @@ type ResolverSpec struct {
 	VolumeService        VolumeService
 	PostgresAddonService PostgresAddonService
 	SecretService        SecretService
+	// PublicURLScheme is optional; when set it supplies the scheme for public
+	// URL outputs so they match the public endpoint's TLS configuration. A nil
+	// value keeps the HTTP default.
+	PublicURLScheme models.PublicURLSchemeFunc
 }
 
 type Resolver struct {
 	volumeService        VolumeService
 	postgresAddonService PostgresAddonService
 	secretService        SecretService
+	publicURLScheme      models.PublicURLSchemeFunc
 }
 
 func NewResolver(spec ResolverSpec) *Resolver {
@@ -52,6 +57,7 @@ func NewResolver(spec ResolverSpec) *Resolver {
 		volumeService:        spec.VolumeService,
 		postgresAddonService: spec.PostgresAddonService,
 		secretService:        spec.SecretService,
+		publicURLScheme:      spec.PublicURLScheme,
 	}
 }
 
@@ -65,7 +71,7 @@ func (r *Resolver) Resolve(ctx context.Context, stack *models.Stack) (*models.St
 	if err := r.resolveVolumeConnections(ctx, effective); err != nil {
 		return nil, err
 	}
-	if err := resolveSelfOutputEnvVars(effective); err != nil {
+	if err := r.resolveSelfOutputEnvVars(effective); err != nil {
 		return nil, err
 	}
 	if err := r.resolveEnvConnections(ctx, effective); err != nil {

@@ -1001,6 +1001,9 @@ func (e *environmentImpl) initializeWorkerManager(ctx context.Context) error {
 			VolumeService:        e.Services.VolumeService,
 			PostgresAddonService: e.Services.PostgresAddonService,
 			SecretService:        e.Services.SecretService,
+			PublicURLScheme: func(port models.Port) string {
+				return builders.PublicURLScheme(port, e.Config.ComputeMode, e.PlatformConfig.PlatformTLSEnabled)
+			},
 		}),
 		ValidationRecords: pgstore.NewResourceValidationRecordStore(pgstore.ResourceValidationRecordStoreSpec{
 			SessionFactory: e.DBSession,
